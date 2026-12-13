@@ -112,35 +112,44 @@ function loadSheetJsonp(){
 }
 function normalizeHeader(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");}
 function getColumn(headers, patterns){
-  return headers.findIndex(h=>patterns.some(p=>p.test(normalizeHeader(h))));
+  return headers.findIndex(h=>patterns.some(p=>p.test(h)));
 }
 function parseSheetRows(rows){
-  if(rows.length<2) throw new Error("The published sheet appears to be empty.");
-  const headers=rows[0].map(normalizeHeader);
-  const nameCol=getColumn(headers,[/^item(name)?$/, /^name$/, /^item$/]);
+  if(!Array.isArray(rows)||!rows.length) throw new Error("The Google Sheet returned no rows.");
+  // The sheet has a title and summary above the actual item table, so find its header row.
+  const headerIndex=rows.findIndex(row=>{
+    const h=row.map(normalizeHeader);
+    return h.includes("itemname") && h.includes("estimatedvalue");
+  });
+  if(headerIndex<0) throw new Error("Couldn't find the Item Name and Estimated Value headings.");
+  const headers=rows[headerIndex].map(normalizeHeader);
+  const nameCol=getColumn(headers,[/^itemname$/, /^name$/, /^item$/]);
   const categoryCol=getColumn(headers,[/^category$/, /^type$/]);
-  const tierCol=getColumn(headers,[/^tier$/, /^value tier$/, /^rank$/]);
-  const valueCol=getColumn(headers,[/^value(ed(dies)?)?$/, /^eddies$/, /^price$/, /^worth$/, /value/, /eddies/]);
-  const ratingCol=getColumn(headers,[/^rating$/, /^demand$/, /^score$/]);
-  const sourceCol=getColumn(headers,[/^source$/, /^obtainedfrom$/, /^origin$/]);
-  if(nameCol<0 || valueCol<0) throw new Error("Couldn't identify the Item and Value columns. Check the sheet's header row.");
+  const tierCol=getColumn(headers,[/^valuetier$/, /^tier$/, /^rank$/]);
+  const valueCol=getColumn(headers,[/^estimatedvalue$/, /^value(ed(dies)?)?$/, /^eddies$/, /^price$/, /^worth$/]);
+  const ratingCol=getColumn(headers,[/^demand$/, /^rating$/, /^score$/]);
+  const trendCol=getColumn(headers,[/^markettrend$/, /^trend$/]);
+  const obtainCol=getColumn(headers,[/^obtainability$/, /^obtainable$/]);
+  const sourceCol=getColumn(headers,[/^sourcenotes$/, /^source$/, /^notes$/, /^origin$/]);
+  if(nameCol<0 || valueCol<0) throw new Error("Couldn't identify the Item Name and Estimated Value columns.");
   const parsed=[];
-  for(const r of rows.slice(1)){
-    const name=(r[nameCol]||"").trim();
-    const rawValue=(r[valueCol]||"").replace(/[,$\s]/g,"");
+  for(const r of rows.slice(headerIndex+1)){
+    const name=String(r[nameCol]||"").trim();
+    const rawValue=String(r[valueCol]||"").replace(/[^0-9.-]/g,"");
     const value=Number(rawValue);
-    if(!name || !Number.isFinite(value)) continue;
+    if(!name || !rawValue || !Number.isFinite(value)) continue;
     const category=categoryCol>=0?(r[categoryCol]||"Uncategorized"):"Uncategorized";
-    if(/weapon|gun|firearm|katana/i.test(category+" "+name)) continue;
     const rating=ratingCol>=0?(r[ratingCol]||"—"):"—";
-    const source=sourceCol>=0?(r[sourceCol]||"—"):"—";
+    const notes=[sourceCol>=0?r[sourceCol]:"",trendCol>=0?r[trendCol]:"",obtainCol>=0?r[obtainCol]:""]
+      .map(v=>String(v||"").trim()).filter(Boolean);
+    const source=notes.length?notes.join(" · "):"—";
     let tier=tierCol>=0?(r[tierCol]||""):"";
     if(!tier){
       tier=value>=100000000?"Highest Value":value>=10000000?"High Value":value>=1000000?"Mid Value":"Low Value";
     }
     parsed.push([name,category,value,tier,rating,source]);
   }
-  if(!parsed.length) throw new Error("No valid item rows were found in the published CSV.");
+  if(!parsed.length) throw new Error("No valid item rows were found below the item table headings.");
   return parsed;
 }
 async function loadSheetData(){
