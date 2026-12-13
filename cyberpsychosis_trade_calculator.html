@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cyberpsychosis // Trade Terminal</title>
+<style>
+:root{--bg:#080b12;--panel:#101722;--panel2:#151f2d;--line:#26384a;--cyan:#55e7ff;--red:#ff4568;--green:#65f2a5;--muted:#8da1b5;--text:#e9f4ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#102a3b 0,transparent 38%),radial-gradient(ellipse at 90% 20%,#351323 0,transparent 35%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:30px 20px 22px;text-align:center;border-bottom:1px solid var(--line);background:#080b12cc}
+.kicker{color:var(--cyan);letter-spacing:.28em;font-size:11px;font-weight:800}.logo{font-size:clamp(28px,5vw,48px);font-weight:950;letter-spacing:.04em;margin:7px 0;text-shadow:0 0 22px #55e7ff55}.logo span{color:var(--red)}header p{color:var(--muted);margin:0}
+main{max-width:1180px;margin:25px auto;padding:0 16px 50px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.toolbar input,.toolbar select,.addrow select{background:#0b121c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px 12px;min-width:0}.toolbar input{flex:1;min-width:220px}
+.tradegrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.side{background:linear-gradient(160deg,#121d2a,#0c121c);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 12px 40px #0005}.sidehead{padding:17px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.sidehead h2{margin:0;font-size:17px;letter-spacing:.1em}.you .sidehead h2{color:var(--cyan)}.them .sidehead h2{color:var(--red)}.sidebody{padding:15px}
+.addrow{display:flex;gap:8px;margin-bottom:13px}.addrow select{flex:1;width:100%}button{border:0;border-radius:8px;padding:10px 14px;font-weight:800;cursor:pointer;background:var(--cyan);color:#071019}button:hover{filter:brightness(1.12)}button.remove{background:#39202a;color:#ff9aab;padding:5px 9px}.items{min-height:110px;display:flex;flex-direction:column;gap:7px}.empty{color:#63788d;text-align:center;padding:28px 8px;border:1px dashed #304154;border-radius:9px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:10px;background:#172331;border:1px solid #26384a;border-radius:9px}.iname{font-weight:750}.meta{font-size:11px;color:var(--muted)}.price{font-weight:800;color:var(--cyan);white-space:nowrap}.qty{width:54px;background:#0b121c;color:white;border:1px solid var(--line);border-radius:6px;padding:6px}
+.total{border-top:1px solid var(--line);margin-top:14px;padding-top:13px;display:flex;justify-content:space-between;align-items:center}.total strong{font-size:21px}.you .total strong{color:var(--cyan)}.them .total strong{color:var(--red)}
+.result{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:14px;background:#0d1520;text-align:center}.result small{color:var(--muted);letter-spacing:.18em;font-weight:800}.verdict{font-size:clamp(28px,5vw,42px);font-weight:950;margin:4px}.verdict.win{color:var(--green)}.verdict.loss{color:var(--red)}.verdict.fair{color:var(--cyan)}.delta{color:var(--muted)}.bar{height:8px;background:#263445;border-radius:10px;overflow:hidden;margin:15px auto 0;max-width:500px}.bar>div{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));width:50%;transition:width .2s}
+.database{margin-top:24px;background:#0d1520;border:1px solid var(--line);border-radius:14px;overflow:hidden}.dbhead{padding:15px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.dbhead h3{margin:0;letter-spacing:.12em}.dbcount{color:var(--muted);font-size:12px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px 14px;border-top:1px solid #1e2c3b}th{font-size:11px;color:var(--muted);letter-spacing:.1em;background:#111c29}td:nth-child(3){color:var(--cyan);font-weight:750}.tier{font-size:11px;border:1px solid #405368;border-radius:20px;padding:3px 8px;color:#c4d6e6;white-space:nowrap}.foot{color:#657b90;text-align:center;font-size:11px;margin-top:17px}
+@media(max-width:760px){.tradegrid{grid-template-columns:1fr}.item{grid-template-columns:minmax(0,1fr) auto auto}.item .meta{grid-column:1}.price{grid-column:2;grid-row:1/3}.qty{grid-column:3;grid-row:1/3}.remove{grid-column:3;grid-row:3}.addrow{flex-direction:column}.addrow button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="kicker">NIGHT CITY // MARKET INTELLIGENCE</div><div class="logo">CYBER<span>PSYCHOSIS</span></div><p>TRADE VALUE TERMINAL <span style="color:var(--cyan)">v1.0</span></p></header>
+<main>
+<div class="toolbar">
+<input id="search" placeholder="Search items by name, category or source…">
+<select id="category"><option value="">All categories</option><option>Cyberware & Implants</option><option>Weapons & Guns</option></select>
+</div>
+<div class="tradegrid">
+<section class="side you"><div class="sidehead"><h2>YOUR OFFER</h2><span>01 // OFFERING</span></div><div class="sidebody">
+<div class="addrow"><select id="pickA"><option value="">Select an item to add…</option></select><button onclick="addItem('A')">+ ADD</button></div>
+<div class="items" id="itemsA"></div><div class="total"><span>YOUR TOTAL</span><strong id="totalA">0 eddies</strong></div>
+</div></section>
+<section class="side them"><div class="sidehead"><h2>THEIR OFFER</h2><span>02 // RECEIVING</span></div><div class="sidebody">
+<div class="addrow"><select id="pickB"><option value="">Select an item to add…</option></select><button onclick="addItem('B')">+ ADD</button></div>
+<div class="items" id="itemsB"></div><div class="total"><span>THEIR TOTAL</span><strong id="totalB">0 eddies</strong></div>
+</div></section>
+</div>
+<section class="result"><small>TRADE ANALYSIS</small><div class="verdict fair" id="verdict">AWAITING OFFERS</div><div class="delta" id="delta">Add items to both sides to compare values.</div><div class="bar"><div id="barfill"></div></div><div style="margin-top:12px"><button style="background:#26384a;color:#d9eaff" onclick="resetTrade()">RESET TRADE</button></div></section>
+<section class="database"><div class="dbhead"><h3>ITEM DATABASE</h3><span class="dbcount" id="dbcount">24 ITEMS // SOURCE VALUES</span></div><div class="tablewrap"><table><thead><tr><th>ITEM</th><th>CATEGORY</th><th>VALUE</th><th>TIER</th><th>RATING</th><th>SOURCE</th></tr></thead><tbody id="dbbody"></tbody></table></div></section>
+<div class="foot">VALUES PROVIDED BY YOUR CYBERPSYCHOSIS SPREADSHEET · TRADE COMPARISON IS VALUE-ONLY</div>
+</main>
+<script>
+const data = [
+["Peak Smasher Brain","Cyberware & Implants",300000000,"Highest Value","10/10","Limited"],
+["Black Hand","Cyberware & Implants",200000000,"Highest Value","10/10","Limited"],
+["Ultimate Sandy","Cyberware & Implants",150000000,"Highest Value","10/10","Limited"],
+["Silver Chip","Cyberware & Implants",149000000,"Highest Value","10/10","Fallen emperor"],
+["Militech canto mk6","Cyberware & Implants",60000000,"High Value","10/10","Blackwall"],
+["Smasher Arms","Cyberware & Implants",50000000,"High Value","9/10","Dead signal/Adam smasher"],
+["Smasher Legs","Cyberware & Implants",50000000,"High Value","8.5/10","Dead signal/Adam smasher"],
+["Military Frame","Cyberware & Implants",25000000,"High Value","8/10","Maine"],
+["Silver Arms","Cyberware & Implants",35000000,"High Value","6/10","Fallen emperor"],
+["Capri","Cyberware & Implants",30000000,"High Value","7/10","Elite drop"],
+["Malorian Arms 3516","Weapons & Guns",30000000,"High Value","6.5/10","Fallen emperor"],
+["Peak Sandevistan","Cyberware & Implants",29000000,"High Value","5.9/10","Dead signal/Adam smasher"],
+["Smasher Rifle","Weapons & Guns",6400000,"Mid Value","5/10","Dead signal/Adam smasher"],
+["Phantom","Weapons & Guns",4300000,"Mid Value","2/10","Elite drop"],
+["Arasaka Sentinels","Cyberware & Implants",2200000,"Mid Value","5/10","Job/special"],
+["Monowire","Cyberware & Implants",5300000,"Mid Value","4.5/10","Elite drop"],
+["Smasher brain","Cyberware & Implants",450000,"Low Value","1.5/10","Dead signal/Adam smasher"],
+["Unstable Neural","Cyberware & Implants",485000,"Low Value","1/10","King"],
+["Katana","Weapons & Guns",200000,"Low Value","3.5/10","Elite drop"],
+["Curator Loom","Cyberware & Implants",350000,"Low Value","1/10","Curator"],
+["Duel Wield","Weapons & Guns",485000,"Low Value","2/10","Elite drop"],
+["Warden Shroud","Cyberware & Implants",465000,"Low Value","1.5/10","Warden"],
+["Berserk Core","Cyberware & Implants",350000,"Low Value","1/10","Maine"],
+["Sandevestan","Cyberware & Implants",250000,"Low Value","—","Elite drop"]
+];
+let offers={A:[],B:[]};
+const fmt=n=>new Intl.NumberFormat("en-US").format(n)+" eddies";
+function filtered(){const q=document.getElementById("search").value.toLowerCase(),c=document.getElementById("category").value;return data.filter(x=>(!c||x[1]===c)&&(!q||x.join(" ").toLowerCase().includes(q)))}
+function fillPickers(){["A","B"].forEach(s=>{const el=document.getElementById("pick"+s),old=el.value;el.innerHTML='<option value="">Select an item to add…</option>'+filtered().map(x=>`<option value="${data.indexOf(x)}">${x[0]} — ${fmt(x[2])}</option>`).join("");if(old)el.value=old;});}
+function renderDB(){document.getElementById("dbbody").innerHTML=filtered().map(x=>`<tr><td><b>${x[0]}</b></td><td>${x[1]}</td><td>${fmt(x[2])}</td><td><span class="tier">${x[3]}</span></td><td>${x[4]}</td><td>${x[5]}</td></tr>`).join("");document.getElementById("dbcount").textContent=filtered().length+" ITEMS // SOURCE VALUES";fillPickers()}
+function addItem(side){const id=Number(document.getElementById("pick"+side).value);if(!Number.isInteger(id)||!data[id])return;offers[side].push({id,qty:1});renderOffers()}
+function changeQty(side,i,v){offers[side][i].qty=Math.max(1,Math.min(999,Number(v)||1));renderOffers()}
+function removeItem(side,i){offers[side].splice(i,1);renderOffers()}
+function total(side){return offers[side].reduce((n,o)=>n+data[o.id][2]*o.qty,0)}
+function renderOffers(){["A","B"].forEach(s=>{const el=document.getElementById("items"+s);el.innerHTML=offers[s].length?offers[s].map((o,i)=>{const x=data[o.id];return `<div class="item"><div><div class="iname">${x[0]}</div><div class="meta">${x[3]} · ${fmt(x[2])} each</div></div><div class="price">${fmt(x[2]*o.qty)}</div><input class="qty" aria-label="Quantity" type="number" min="1" max="999" value="${o.qty}" onchange="changeQty('${s}',${i},this.value)"><button class="remove" aria-label="Remove item" onclick="removeItem('${s}',${i})">×</button></div>`}).join(""):'<div class="empty">No items added yet.</div>';document.getElementById("total"+s).textContent=fmt(total(s))});analyze()}
+function analyze(){const a=total("A"),b=total("B"),v=document.getElementById("verdict"),d=document.getElementById("delta"),bar=document.getElementById("barfill");if(!a&&!b){v.textContent="AWAITING OFFERS";v.className="verdict fair";d.textContent="Add items to both sides to compare values.";bar.style.width="50%";return}if(!a||!b){v.textContent="ADD BOTH OFFERS";v.className="verdict fair";d.textContent="Add at least one item to each side.";bar.style.width=a?"0%":"100%";return}const diff=b-a,pct=diff/a*100;let label,cls;if(Math.abs(pct)<=5){label="FAIR TRADE";cls="fair"}else if(diff>0){label="YOUR WIN";cls="win"}else{label="YOUR LOSS";cls="loss"}v.textContent=label;v.className="verdict "+cls;d.textContent=(diff>=0?"You gain ":"You give up ")+fmt(Math.abs(diff))+" · "+Math.abs(pct).toFixed(2)+"% difference";bar.style.width=Math.max(0,Math.min(100,b/(a+b)*100))+"%"}
+function resetTrade(){offers={A:[],B:[]};renderOffers()}
+document.getElementById("search").addEventListener("input",renderDB);document.getElementById("category").addEventListener("change",renderDB);renderDB();renderOffers();
+</script>
+</body></html>
