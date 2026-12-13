@@ -76,7 +76,7 @@ function renderOffers(){["A","B"].forEach(s=>{const el=document.getElementById("
 function analyze(){const a=total("A"),b=total("B"),v=document.getElementById("verdict"),d=document.getElementById("delta"),bar=document.getElementById("barfill");if(!a&&!b){v.textContent="AWAITING OFFERS";v.className="verdict fair";d.textContent="Add items to both sides to compare values.";bar.style.width="50%";return}if(!a||!b){v.textContent="ADD BOTH OFFERS";v.className="verdict fair";d.textContent="Add at least one item to each side.";bar.style.width=a?"0%":"100%";return}const diff=b-a,pct=diff/a*100;let label,cls;if(Math.abs(pct)<=5){label="FAIR TRADE";cls="fair"}else if(diff>0){label="YOUR WIN";cls="win"}else{label="YOUR LOSS";cls="loss"}v.textContent=label;v.className="verdict "+cls;d.textContent=(diff>=0?"You gain ":"You give up ")+fmt(Math.abs(diff))+" · "+Math.abs(pct).toFixed(2)+"% difference";bar.style.width=Math.max(0,Math.min(100,b/(a+b)*100))+"%"}
 function resetTrade(){offers={A:[],B:[]};renderOffers()}
 
-const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQmcDdV8iDj06yqsopTsAPam2evNtpHcgFyTVnat597_Q33QE7yYi8U4drLXWnJ3Qhr-F_i3dx648ye/pub?output=csv";
+const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbySPT4TMCFMT9NcIO8KmsNeUHaNaw1N2PgHkOt1Dx0jpgYvJi_QMpV37MnBL_M6Un7oqQ/exec";
 const fallbackData = data.map(row => [...row]);
 
 function parseCSV(text){
@@ -96,12 +96,25 @@ function parseCSV(text){
   if(cell.length || row.length){row.push(cell.trim());if(row.some(v=>v!==""))rows.push(row);}
   return rows;
 }
+function loadSheetJsonp(){
+  return new Promise((resolve,reject)=>{
+    const callbackName="__cyberpsychosisSheet_"+Date.now()+"_"+Math.random().toString(36).slice(2);
+    const script=document.createElement("script");
+    const cleanup=()=>{
+      delete window[callbackName];
+      script.remove();
+    };
+    window[callbackName]=(payload)=>{cleanup();resolve(payload);};
+    script.onerror=()=>{cleanup();reject(new Error("Could not load the Google Sheets Apps Script endpoint."));};
+    script.src=SHEET_API_URL+"?callback="+encodeURIComponent(callbackName)+"&_="+Date.now();
+    document.head.appendChild(script);
+  });
+}
 function normalizeHeader(value){return String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");}
 function getColumn(headers, patterns){
   return headers.findIndex(h=>patterns.some(p=>p.test(normalizeHeader(h))));
 }
-function parseSheetRows(csv){
-  const rows=parseCSV(csv);
+function parseSheetRows(rows){
   if(rows.length<2) throw new Error("The published sheet appears to be empty.");
   const headers=rows[0].map(normalizeHeader);
   const nameCol=getColumn(headers,[/^item(name)?$/, /^name$/, /^item$/]);
@@ -136,11 +149,8 @@ async function loadSheetData(){
   status.textContent="UPDATING FROM GOOGLE SHEETS…";
   button.disabled=true;
   try{
-    const response=await fetch(SHEET_CSV_URL,{cache:"no-store"});
-    if(!response.ok) throw new Error("Google Sheets returned HTTP "+response.status);
-    const csv=await response.text();
-    if(!csv || /<!doctype html|<html/i.test(csv.slice(0,300))) throw new Error("Google Sheets did not return CSV data.");
-    const fresh=parseSheetRows(csv);
+    const payload=await loadSheetJsonp();
+    const fresh=parseSheetRows(payload);
     data.splice(0,data.length,...fresh);
     offers={A:[],B:[]};
     renderDB();renderOffers();
